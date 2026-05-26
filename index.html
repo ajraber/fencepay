@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fencing Worker Pay Calculator</title>
+<style>
+  :root {
+    --bg: #0f1722;
+    --card: #1a2433;
+    --card2: #212e40;
+    --accent: #3ba776;
+    --accent2: #4cc38a;
+    --text: #e7edf3;
+    --muted: #93a3b5;
+    --line: #2c3a4d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 28px 18px 60px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 26px; }
+
+  .controls { display: grid; gap: 18px; }
+  .control {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .control .top {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .control label { font-size: 15px; font-weight: 600; }
+  .control .hint { font-size: 12px; color: var(--muted); display:block; font-weight:400; margin-top:3px; }
+  .valbox {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--card2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 4px 8px;
+  }
+  .valbox span.pre { color: var(--muted); font-size: 15px; }
+  .valbox input {
+    background: transparent; border: none; color: var(--text);
+    font-size: 16px; font-weight: 700; width: 120px; text-align: right;
+    outline: none; font-variant-numeric: tabular-nums;
+  }
+  .valbox input.narrow { width: 56px; }
+  .valbox span.post { color: var(--muted); font-size: 15px; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 5px;
+    background: var(--line); outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent2); cursor: pointer; border: 3px solid #0f1722;
+    box-shadow: 0 0 0 1px var(--accent2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent2); cursor: pointer; border: 3px solid #0f1722;
+  }
+
+  .result {
+    margin-top: 26px;
+    background: linear-gradient(160deg, #1d2b3c, #16202e);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .result h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 16px; }
+  .bigrow { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .big { font-size: 42px; font-weight: 800; color: var(--accent2); font-variant-numeric: tabular-nums; }
+  .bigsub { color: var(--muted); font-size: 14px; }
+
+  .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .cell .k { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .cell .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .bar { height: 14px; border-radius: 7px; background: var(--card2); overflow: hidden; display: flex; margin-top: 22px; border:1px solid var(--line); }
+  .bar .seg1 { background: var(--accent); }
+  .bar .seg2 { background: #6ea8fe; }
+  .legend { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 18px; line-height: 1.5; }
+  @media (max-width: 520px){ .breakdown{ grid-template-columns:1fr; } .big{font-size:34px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fencing Worker Pay Calculator</h1>
+  <p class="sub">Annual pay = base salary + a percentage of company revenue. Drag the sliders or type a number to play with the scenarios.</p>
+
+  <div class="controls">
+    <div class="control">
+      <div class="top">
+        <label>Base salary
+          <span class="hint">Guaranteed yearly pay, regardless of jobs</span>
+        </label>
+        <div class="valbox"><span class="pre">$</span><input id="salaryNum" type="text" inputmode="numeric"></div>
+      </div>
+      <input id="salary" type="range" min="0" max="120000" step="1000">
+    </div>
+
+    <div class="control">
+      <div class="top">
+        <label>Commission rate
+          <span class="hint">Share of company revenue paid to this worker</span>
+        </label>
+        <div class="valbox"><input id="pctNum" class="narrow" type="text" inputmode="decimal"><span class="post">%</span></div>
+      </div>
+      <input id="pct" type="range" min="0" max="25" step="0.25">
+    </div>
+
+    <div class="control">
+      <div class="top">
+        <label>Company revenue
+          <span class="hint">Total revenue for the year</span>
+        </label>
+        <div class="valbox"><span class="pre">$</span><input id="revNum" type="text" inputmode="numeric"></div>
+      </div>
+      <input id="rev" type="range" min="0" max="3000000" step="10000">
+    </div>
+  </div>
+
+  <div class="result">
+    <h2>What they make in a year</h2>
+    <div class="bigrow">
+      <div class="big" id="total">$0</div>
+      <div class="bigsub" id="monthly">$0 / month</div>
+    </div>
+
+    <div class="bar">
+      <div class="seg1" id="seg1" style="width:50%"></div>
+      <div class="seg2" id="seg2" style="width:50%"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Base salary</span>
+      <span><i style="background:#6ea8fe"></i>Commission</span>
+    </div>
+
+    <div class="breakdown">
+      <div class="cell"><div class="k">Base salary</div><div class="v" id="cBase">$0</div></div>
+      <div class="cell"><div class="k">Commission earned</div><div class="v" id="cComm">$0</div></div>
+      <div class="cell"><div class="k">Total annual pay</div><div class="v" id="cTotal">$0</div></div>
+      <div class="cell"><div class="k">Pay as % of revenue</div><div class="v" id="cShare">0%</div></div>
+    </div>
+
+    <p class="note" id="note"></p>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt = n => "$" + Math.round(n).toLocaleString("en-US");
+
+  // starting values
+  let salary = 40000, pct = 5, rev = 500000;
+
+  function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+  function render(){
+    const commission = rev * (pct / 100);
+    const total = salary + commission;
+    const monthly = total / 12;
+
+    $("total").textContent = fmt(total);
+    $("monthly").textContent = fmt(monthly) + " / month";
+    $("cBase").textContent = fmt(salary);
+    $("cComm").textContent = fmt(commission);
+    $("cTotal").textContent = fmt(total);
+    $("cShare").textContent = rev > 0 ? ((total / rev) * 100).toFixed(1) + "%" : "0%";
+
+    const base = total > 0 ? (salary / total) * 100 : 50;
+    $("seg1").style.width = base + "%";
+    $("seg2").style.width = (100 - base) + "%";
+
+    const left = rev - total;
+    $("note").textContent =
+      "At " + pct + "% of " + fmt(rev) + " in revenue, this worker earns " + fmt(commission) +
+      " in commission on top of a " + fmt(salary) + " base. That leaves " + fmt(left) +
+      " of revenue (" + (rev>0?((left/rev)*100).toFixed(1):0) + "%) for everything else — materials, overhead, other staff, and profit.";
+  }
+
+  function bind(rangeId, numId, prop, opts){
+    const r = $(rangeId), n = $(numId);
+    const setAll = (val, fromNum) => {
+      val = clamp(val, +r.min, +r.max);
+      if(prop === "salary") salary = val;
+      if(prop === "pct") pct = val;
+      if(prop === "rev") rev = val;
+      r.value = val;
+      n.value = opts.numFmt(val);
+      render();
+    };
+    r.addEventListener("input", () => {
+      const v = parseFloat(r.value);
+      n.value = opts.numFmt(v);
+      if(prop === "salary") salary = v;
+      if(prop === "pct") pct = v;
+      if(prop === "rev") rev = v;
+      render();
+    });
+    n.addEventListener("input", () => {
+      let raw = n.value.replace(/[^0-9.]/g, "");
+      let v = parseFloat(raw);
+      if(isNaN(v)) return;
+      v = clamp(v, +r.min, +r.max);
+      r.value = v;
+      if(prop === "salary") salary = v;
+      if(prop === "pct") pct = v;
+      if(prop === "rev") rev = v;
+      render();
+    });
+    n.addEventListener("blur", () => { n.value = opts.numFmt(parseFloat(n.value.replace(/[^0-9.]/g,"")) || 0); });
+    // init
+    r.value = (prop==="salary"?salary:prop==="pct"?pct:rev);
+    n.value = opts.numFmt(prop==="salary"?salary:prop==="pct"?pct:rev);
+  }
+
+  const money = v => Math.round(v).toLocaleString("en-US");
+  const plain = v => (Math.round(v*100)/100).toString();
+
+  bind("salary","salaryNum","salary",{numFmt:money});
+  bind("pct","pctNum","pct",{numFmt:plain});
+  bind("rev","revNum","rev",{numFmt:money});
+
+  render();
+</script>
+</body>
+</html>
